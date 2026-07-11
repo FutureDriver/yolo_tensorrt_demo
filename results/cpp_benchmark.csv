@@ -1,0 +1,2 @@
+framework,mean_ms,std_ms,min_ms,max_ms,p95_ms,p99_ms,fps
+TensorRT_FP16,14.8453,3.45168,9.51677,39.7943,19.8909,30.4007,67.3615

@@ -76,11 +76,12 @@ make -j$(nproc)
 - **RAII 资源管理**：所有 CUDA 资源（Runtime、Engine、Context、CUDA Stream、GPU 显存）均用 `std::unique_ptr` + 自定义 Deleter 封装，零裸指针，确保异常安全。
 - **移动语义**：推理类禁止拷贝，实现 `noexcept` 移动构造函数/赋值运算符。
 - **异步 CUDA 流**：预处理、推理、后处理在独立 CUDA Stream 上异步执行，通过 `cudaStreamSynchronize` 精确控制同步点。
-- **GPU 预处理**：使用 NPP 库进行图像 resize，自定义 CUDA kernel 完成 BGR→RGB、归一化、HWC→CHW 转换，预处理仅 1.6 ms。
+- **GPU 预处理**：使用 NPP 库进行图像 resize，自定义 CUDA kernel 完成 BGR→RGB、归一化、HWC→CHW 转换，预处理仅 1.65 ms。
 - **FP16 量化**：TensorRT 构建时开启 FP16 模式，大幅降低显存占用与推理延迟。
-- **端到端检测**：通过 `initLibNvInferPlugins` 注册 EfficientNMS 插件，将 NMS 合并进 TensorRT 引擎，后处理降至 **0.045 ms**。
+- **端到端检测**：通过 `initLibNvInferPlugins` 注册 EfficientNMS 插件，将 NMS 合并进 TensorRT 引擎，后处理降至 **0.053 ms**。
 - **编译期优化**：`constexpr`、`std::string_view`、C++17 `if` 初始化等现代特性。
 - **一键复现**：提供 `Dockerfile` + `run_demo.sh`，基于 GitHub Container Registry 托管预构建环境镜像，保证环境一致性。
+- **推理超时监控**：借鉴车载 OTA 看门狗机制，在推理同步点检测 GPU 阻塞时间，超时后触发告警，为后续分级降级提供基础。
 
 ## 📁 项目结构
 ```

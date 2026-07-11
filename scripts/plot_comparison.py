@@ -55,12 +55,12 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__)) + "/.."
 # ================================================================
 #  优化阶段登记
 #     各阶段对应的测试结果文件名：
-#         Python PyTorch 基线     ：  results/baseline_benchmark.csv
-#         C++ FP16 初始版本	    ：  results/cpp_fp16_baseline.csv
-#         GPU 预处理 CUDA 化       ：  results/cpp_cuda_pre.csv
+#         Python PyTorch 基线      ：  results/baseline_benchmark.csv
+#         C++ FP16 初始版本	        ：  results/cpp_fp16_baseline.csv
+#         GPU 预处理 CUDA 化        ：  results/cpp_cuda_pre.csv
 #         端到端检测（后处理 GPU 化）： results/cpp_end2end_fp16.csv
-#         INT8 量化（已编码）      ：  results/cpp_int8.csv（待环境验证）
-#         流水线化（规划中）        ：  results/cpp_pipeline.csv（待实现）
+#         INT8 量化（已编码）       ：  results/cpp_int8.csv（待环境验证）
+#         流水线化（规划中）         ：  results/cpp_pipeline.csv（待实现）
 #     每项：(图表标签, CSV文件相对路径, 框架名)
 #     脚本会按顺序读取，不存在的 CSV 会自动跳过，图里不会显示。
 #     每完成一个优化，只需取消或增加一行即可更新图表。

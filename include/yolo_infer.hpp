@@ -22,8 +22,8 @@
 // ----- 检测结果结构体 -----
 struct BBox {
     float x1, y1, x2, y2;  // 边界框坐标（左上角，右下角）
-    float conf;             // 置信度
-    int label;              // 类别 ID
+    float conf;            // 置信度
+    int label;             // 类别 ID
 };
 
 // ----- 日志记录器（输出警告及以上级别信息）-----
@@ -56,11 +56,12 @@ public:
 
 private:
     // 内部流水线
-    void Preprocess(const cv::Mat& image);        // 预处理 + 异步上传 GPU
-    void DoInference();                           // 执行推理
-    std::vector<BBox> Postprocess();              // 解析输出 + NMS
+    void Preprocess(const cv::Mat& image);        // GPU 预处理：resize + 颜色转换 + 归一化
+    void DoInference();                           // 提交推理任务到 CUDA 流
+    std::vector<BBox> Postprocess();              //  解析输出 + 坐标转换 + 超时监控（NMS 已移入 GPU 引擎）
 
     // ----- 资源管理（RAII + 自定义删除器）-----
+    // TensorRT 对象的自定义删除器：调用 destroy() 而非 delete
     struct TrtDeleter {
         template <typename T>
         void operator()(T* p) const {
@@ -68,10 +69,12 @@ private:
         }
     };
 
-    std::unique_ptr<nvinfer1::IRuntime, TrtDeleter> runtime_;
-    std::unique_ptr<nvinfer1::ICudaEngine, TrtDeleter> engine_;
-    std::unique_ptr<nvinfer1::IExecutionContext, TrtDeleter> context_;
+    // TensorRT 核心组件（独占所有权，不可拷贝）
+    std::unique_ptr<nvinfer1::IRuntime, TrtDeleter> runtime_;        // TensorRT 运行时
+    std::unique_ptr<nvinfer1::ICudaEngine, TrtDeleter> engine_;      // 反序列化后的推理引擎
+    std::unique_ptr<nvinfer1::IExecutionContext, TrtDeleter> context_; // 推理执行上下文
 
+    // CUDA 异步流：所有 GPU 操作（预处理、推理、后处理拷贝）均提交到此流
     cudaStream_t stream_ = nullptr;
 
     // GPU 显存缓冲区（自定义删除器调用 cudaFree）
@@ -80,23 +83,23 @@ private:
             if (p) cudaFree(p);
         }
     };
-    std::unique_ptr<void, CudaDeleter> input_gpu_;
-    std::unique_ptr<void, CudaDeleter> output_gpu_;
+    std::unique_ptr<void, CudaDeleter> input_gpu_;   // GPU 输入缓冲区（NCHW float，640x640x3）
+    std::unique_ptr<void, CudaDeleter> output_gpu_;  // GPU 输出缓冲区（300x6 float，检测结果）
 
     // CPU 端数据缓冲
-    std::vector<float> input_cpu_;
-    std::vector<float> output_cpu_;
+    std::vector<float> input_cpu_;   // 输入缓存（当前 GPU 预处理方案中未使用）
+    std::vector<float> output_cpu_;  // 输出缓存（从 GPU 拷贝检测结果到此）
 
-    // 绑定到 TensorRT 执行上下文的缓冲指针数组
+    // 绑定数组：按顺序指向输入/输出 GPU 缓冲区，供 TensorRT enqueue 使用
     std::vector<void*> buffers_;
 
-    size_t input_size_{0};
-    size_t output_size_{0};
-    int input_w_{640}, input_h_{640};
-    int output_num_anchors_{0};   // 检测头锚点数量
-    int output_num_classes_{0};   // 类别数（从引擎推导）
+    size_t input_size_{0};             // 输入缓冲区字节数
+    size_t output_size_{0};            // 输出缓冲区字节数
+    int input_w_{640}, input_h_{640};  // 模型输入尺寸
+    int output_num_anchors_{0};        // 检测头锚点数量（旧版输出用，当前端到端引擎未使用）
+    int output_num_classes_{0};        // 类别数（旧版输出用，当前端到端引擎未使用）
 
-    bool initialized_ = false;
+    bool initialized_ = false;         // 初始化成功标志
 
-    const float kNormScale = 1.0f / 255.0f;
+    const float kNormScale = 1.0f / 255.0f;  // 归一化缩放因子（旧版预处理用，当前未使用）
 };
