@@ -36,4 +36,9 @@ install(TARGETS yolo_detector_node DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY msg DESTINATION share/${PROJECT_NAME})
 
 ament_export_dependencies(rosidl_default_runtime)
+
+target_include_directories(yolo_detector_node PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
 ament_package()

@@ -1,0 +1,42 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from yolo_detector/msg/DetectionResult.msg
+// generated code does not contain a copyright notice
+
+#include "std_msgs/msg/Header.idl"
+
+module yolo_detector {
+  module msg {
+    @verbatim (language="comment", text=
+      "检测结果消息" "\n"
+      "用于在感知节点和决策节点之间传递 YOLO 推理结果")
+    struct DetectionResult {
+      @verbatim (language="comment", text=
+        "时间戳和坐标系信息")
+      std_msgs::msg::Header header;
+
+      @verbatim (language="comment", text=
+        "每个检测框的置信度 [0, 1]")
+      sequence<double> confidences;
+
+      @verbatim (language="comment", text=
+        "每个检测框的类别 ID")
+      sequence<int32> class_ids;
+
+      @verbatim (language="comment", text=
+        "每个检测框的左上角 x 坐标（像素）")
+      sequence<double> x1;
+
+      @verbatim (language="comment", text=
+        "每个检测框的左上角 y 坐标（像素）")
+      sequence<double> y1;
+
+      @verbatim (language="comment", text=
+        "每个检测框的右下角 x 坐标（像素）")
+      sequence<double> x2;
+
+      @verbatim (language="comment", text=
+        "每个检测框的右下角 y 坐标（像素）")
+      sequence<double> y2;
+    };
+  };
+};
